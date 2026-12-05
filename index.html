@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Still here</title>
+<style>
+:root{--bg:#f2f5f9;--tx:#13202e;--tx2:#4a5b6d;--bd:#c9d3de;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1018;--tx:#e6eef7;--tx2:#9fb2c6;--bd:#26384a}}
+:root[data-theme="dark"]{--bg:#0a1018;--tx:#e6eef7;--tx2:#9fb2c6;--bd:#26384a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px}
+.w{max-width:960px;margin:0 auto}
+h1{font:italic 400 22px Georgia,serif;margin:0 0 4px}
+p.s{margin:0 0 14px;color:var(--tx2);font-size:14px}
+.st{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--bd);background:#0b1e33}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;color:#e6eef7;background:rgba(5,14,24,.82)}
+.ov[hidden]{display:none}
+.ov h2{font:italic 400 clamp(20px,4vw,30px) Georgia,serif;margin:0}
+.ov p{margin:0;max-width:520px;font-size:clamp(13px,2.2vw,16px);line-height:1.6;color:#b9cbdd}
+button{font:inherit;font-size:15px;padding:9px 20px;border-radius:8px;border:1px solid #6f95bb;background:transparent;color:inherit;cursor:pointer}
+button:hover{background:rgba(111,149,187,.18)}
+.bar{display:flex;gap:10px;margin-top:12px}
+.bar button{color:var(--tx);border-color:var(--bd);font-size:14px;padding:7px 14px}
+.bar button:hover{background:rgba(111,149,187,.14)}
+</style></head><body><div class="w">
+<h1>Still here</h1>
+<p class="s">A concept film in silhouette. Original synthesized score. Best with sound on.</p>
+<div class="st">
+<canvas id="c" aria-label="Two dancing silhouettes spiral down through dark water, then rise toward the light"></canvas>
+<div class="ov" id="intro"><h2>Still here</h2><p>Two dancers go under, and come back up. About one minute. Sound on.</p><button id="go">Begin</button></div>
+<div class="ov" id="end" hidden><h2>You are still here.</h2><p>If you're struggling, you don't have to carry it alone.<br>US: call or text 988 &middot; UK and Ireland: Samaritans 116 123<br>Elsewhere: findahelpline.com</p><button id="re">Watch again</button></div>
+</div>
+<div class="bar"><button id="pp">Pause</button><button id="mu">Mute</button></div>
+</div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=960,H=540,dpr=Math.min(window.devicePixelRatio||1,2);
+cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
+const ss=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+const depth=t=>t<.38?.1+.72*ss(t/.38):t<.5?.82:.82-.74*ss((t-.5)/.5);
+const vig=t=>t<.3?.7-.55*ss(t/.3):.15+.8*ss((t-.42)/.22);
+const bands=['#12304f','#0f2a45','#0c2339','#0a1c2f','#071524','#050e18'];
+const caps=[[.02,.13,'Above, the music still plays.'],[.15,.29,'Some nights it pulls you under.'],[.31,.41,'Down here, everything is quiet.'],[.43,.54,'But there is a light you carry.'],[.57,.70,'Reach for it.'],[.72,.86,'Rise.'],[.88,.99,'You are still here.']];
+const DUR=60000;let t=0,playing=false,done=false,last=0,muted=false;
+function figure(x,y,s,v,ph,a){
+ctx.save();ctx.globalAlpha=a;ctx.strokeStyle='#d7e6f5';ctx.fillStyle='#d7e6f5';ctx.lineWidth=3.5*s;ctx.lineCap='round';
+const sw=Math.sin(ph)*.5,lean=sw*7*s,top=y-27*s,sh=y-22*s;
+ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+lean,top);ctx.stroke();
+ctx.beginPath();ctx.arc(x+lean*1.2,top-8*s,6.2*s,0,7);ctx.fill();
+const up=-Math.PI/2,dn=Math.PI/2;
+[-1,1].forEach((k,i)=>{
+const b=dn+(up-dn)*v*(.85+.15*Math.sin(ph*2+i));
+const an=k<0?Math.PI-b+sw*.4:b-sw*.4;
+ctx.beginPath();ctx.moveTo(x+lean*.8,sh);ctx.lineTo(x+lean*.8+Math.cos(an)*20*s,sh+Math.sin(an)*20*s);ctx.stroke();
+ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+k*9*s+sw*6*s*k,y+23*s);ctx.stroke();});
+ctx.restore();}
+function draw(now){
+const d=depth(t),v=vig(t),sy=70,cx=480;
+ctx.fillStyle='#1b3a5c';ctx.fillRect(0,0,W,sy);
+const bh=(H-sy)/6;bands.forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,sy+i*bh,W,bh+1)});
+ctx.fillStyle='rgba(180,215,245,'+(.05+.06*(1-d))+')';
+[[200,380],[430,460],[670,400],[820,320]].forEach(([x,w])=>{ctx.beginPath();ctx.moveTo(x,sy);ctx.lineTo(x+80,sy);ctx.lineTo(x+80+w*.3-40,H);ctx.lineTo(x-w*.3,H);ctx.fill()});
+const y=90+d*370;
+[0,Math.PI].forEach(p0=>{for(let k=4;k>=0;k--){
+const tt=Math.max(0,t-k*.007),dd=depth(tt),th=tt*16+p0,rr=165-70*dd;
+const x=cx+rr*Math.cos(th),z=Math.sin(th),yy=90+dd*370,s=(.85+.22*z)*(1-.2*dd)*1.25;
+figure(x,yy,s,vig(tt),tt*40+p0,k===0?.55+.4*(z+1)/2:.035*(5-k));}});
+if(t>.4){const g=ss((t-.4)/.1),gy=y-14;
+[[40,.12],[24,.22]].forEach(([r,a])=>{ctx.fillStyle='rgba(255,196,110,'+a*g+')';ctx.beginPath();ctx.arc(cx,gy,r*g,0,7);ctx.fill()});
+ctx.fillStyle='rgba(255,214,150,'+g+')';ctx.beginPath();ctx.arc(cx,gy,6*g,0,7);ctx.fill();}
+const wv=x=>sy+Math.sin(x*.03+now/700)*6+Math.sin(x*.08+now/450)*2.5;
+ctx.fillStyle='#2c5a8a';ctx.beginPath();ctx.moveTo(0,sy);for(let x=0;x<=W;x+=8)ctx.lineTo(x,wv(x));ctx.lineTo(W,sy+14);ctx.lineTo(0,sy+14);ctx.fill();
+ctx.strokeStyle='rgba(200,225,248,.55)';ctx.lineWidth=1.6;ctx.beginPath();for(let x=0;x<=W;x+=8)x?ctx.lineTo(x,wv(x)):ctx.moveTo(x,wv(x));ctx.stroke();
+caps.forEach(([a,b,s])=>{if(t>=a&&t<=b){const f=Math.min(ss((t-a)/.02),ss((b-t)/.02));ctx.globalAlpha=f;ctx.fillStyle='#eaf2fa';ctx.font='italic 30px Georgia,serif';ctx.textAlign='center';ctx.fillText(s,W/2,H-44);ctx.globalAlpha=1}});
+}
+let AC,master,lp,ci=-1;
+const ch=[[110,164.81,220,261.63],[87.31,130.81,174.61,220],[110,164.81,220,261.63],[87.31,130.81,174.61,220],[130.81,196,261.63,329.63],[98,146.83,196,246.94],[87.31,130.81,174.61,220],[130.81,196,261.63,329.63,392]];
+function initAudio(){if(AC)return;AC=new(window.AudioContext||window.webkitAudioContext)();
+master=AC.createGain();master.gain.value=0;lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=800;
+const cvr=AC.createConvolver(),n=AC.sampleRate*3,b=AC.createBuffer(2,n,AC.sampleRate);
+for(let c=0;c<2;c++){const dta=b.getChannelData(c);for(let i=0;i<n;i++)dta[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.5)}
+cvr.buffer=b;const wet=AC.createGain();wet.gain.value=.55;
+lp.connect(master);lp.connect(cvr);cvr.connect(wet);wet.connect(master);master.connect(AC.destination);}
+function tone(f,type,at,atk,dur,vol){const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;
+o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(vol,n+atk);g.gain.exponentialRampToValueAtTime(.0001,n+dur);
+o.connect(g);g.connect(lp);o.start(n);o.stop(n+dur+.1);}
+function tick(){if(!AC||!playing)return;const idx=Math.min(7,Math.floor(t*8));
+if(idx!==ci){ci=idx;ch[idx].forEach((f,i)=>{tone(f,'sine',0,2.5,8.5,.045);tone(f*1.004,'triangle',0,3,8.5,.02)});tone(ch[idx][0]/2,'sine',0,.6,7,.1);}
+const v=vig(t),p=.3+.6*v;
+if(Math.random()<p){const c=ch[idx],f=c[Math.floor(Math.random()*c.length)]*(v>.5&&Math.random()<.5?4:2);tone(f,'triangle',0,.01,2.4,.07)}}
+setInterval(tick,650);
+function frame(now){const dt=now-last;last=now;
+if(playing){t=Math.min(1,t+dt/DUR);
+if(AC){lp.frequency.value=450+3600*Math.pow(1-depth(t),1.5);master.gain.value=muted?0:Math.min(.7,master.gain.value+.01)*(t>.97?.9:1)}
+if(t>=1){playing=false;done=true;if(AC)master.gain.setTargetAtTime(0,AC.currentTime,1.5);document.getElementById('end').hidden=false}}
+draw(now);requestAnimationFrame(frame)}
+function start(){t=0;ci=-1;done=false;playing=true;initAudio();if(AC.state==='suspended')AC.resume();master.gain.value=0;
+document.getElementById('intro').hidden=true;document.getElementById('end').hidden=true;document.getElementById('pp').textContent='Pause'}
+document.getElementById('go').onclick=start;document.getElementById('re').onclick=start;
+document.getElementById('pp').onclick=e=>{if(done||!AC)return;playing=!playing;e.target.textContent=playing?'Pause':'Play';if(AC)playing?AC.resume():AC.suspend()};
+document.getElementById('mu').onclick=e=>{muted=!muted;e.target.textContent=muted?'Unmute':'Mute';if(master)master.gain.value=muted?0:master.gain.value};
+requestAnimationFrame(n=>{last=n;frame(n)});
+</script></body></html>
